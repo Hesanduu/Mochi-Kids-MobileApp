@@ -56,7 +56,6 @@
           ]
         }
       ],
-      "@react-native-google-signin/google-signin",
       [
         "expo-audio",
         {
@@ -69,7 +68,10 @@
         {
           "color": "#0274BD"
         }
-      ]
+      ],
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

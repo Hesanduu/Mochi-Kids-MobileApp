@@ -9,7 +9,7 @@ import { colors, fonts } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { logOut } from '@/lib/auth';
 
-// Shown once to a first-time Google parent, who skipped the sign-up form's consent box.
+// Shown once to every new parent, after their first login.
 export default function ConsentScreen() {
   const insets = useSafeAreaInsets();
   const { giveConsent } = useAuth();

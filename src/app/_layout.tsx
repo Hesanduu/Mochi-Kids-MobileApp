@@ -62,8 +62,6 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
             When someone logs in or out, the app moves to the right screens by itself. */}
         <Stack.Protected guard={!loggedIn}>
           <Stack.Screen name="(auth)/login" />
-          <Stack.Screen name="(auth)/sign-up" />
-          <Stack.Screen name="(auth)/forgot-password" />
         </Stack.Protected>
 
         <Stack.Protected guard={loggedIn && needsConsent}>
@@ -73,7 +71,6 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Protected guard={loggedIn && !needsConsent}>
           <Stack.Screen name="(parent)" />
           <Stack.Screen name="see-images" />
-          <Stack.Screen name="change-password" />
           <Stack.Screen name="add-child" />
           <Stack.Screen name="voice-consent" />
           <Stack.Screen name="agent-consent" />
