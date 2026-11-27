@@ -17,7 +17,7 @@
 </div>
 
 <div align="center">
-  <img src="docs/screenshots/Login.png" width="220" />
+  <img src="docs/screenshots/SignInAsgardeo.png" width="220" />
   <img src="docs/screenshots/AndroidHome.png" width="220" />
   <img src="docs/screenshots/Activities.png" width="220" />
 </div>
@@ -28,6 +28,13 @@
   <img src="docs/screenshots/MisspellAct.png" width="220" />
   <img src="docs/screenshots/ImageLibrary.png" width="220" />
   <img src="docs/screenshots/MisspellActivityHistory.png" width="220" />
+</div>
+
+<br>
+
+<div align="center">
+   <img src="docs/screenshots/RegisterAsgardeo.png" width="220" />
+   <img src="docs/screenshots/RegisterOTPAsgardeo.png" width="220" />
 </div>
 
 <br>
