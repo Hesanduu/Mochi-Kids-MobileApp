@@ -1,16 +1,15 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 
-import { createParentAccount, needsParentConsent, saveParentConsent, type SignUpDetails } from '@/lib/auth';
+import { needsParentConsent, saveParentConsent } from '@/lib/auth';
 import { auth } from '@/lib/firebase';
 
 type AuthContextValue = {
   user: User | null;
   // True until Firebase has checked whether someone is already logged in.
   initializing: boolean;
-  // True for a first-time Google parent who hasn't ticked the consent box yet.
+  // True for a new parent who hasn't ticked the consent box yet.
   needsConsent: boolean;
-  signUp: (details: SignUpDetails) => Promise<void>;
   giveConsent: () => Promise<void>;
 };
 
@@ -23,16 +22,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [initializing, setInitializing] = useState(true);
   const [needsConsent, setNeedsConsent] = useState(false);
 
-  // Firebase reports the new login before the parent's name and profile are saved.
-  // While signing up we ignore that report, so the Dashboard only opens when
-  // everything is ready (and never opens at all if saving fails).
-  const signingUp = useRef(false);
-
   useEffect(() => {
     // Runs now, and again every time someone logs in or out.
     return onAuthStateChanged(auth, async (nextUser) => {
-      if (signingUp.current) return;
-
       const consentMissing = nextUser ? await needsParentConsent(nextUser) : false;
       // If the login changed during that check, a newer report will handle it.
       if (auth.currentUser?.uid !== nextUser?.uid) return;
@@ -43,16 +35,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const signUp = async (details: SignUpDetails) => {
-    signingUp.current = true;
-    try {
-      await createParentAccount(details);
-    } finally {
-      signingUp.current = false;
-      setUser(auth.currentUser);
-    }
-  };
-
   const giveConsent = async () => {
     if (!user) return;
     await saveParentConsent(user);
@@ -60,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, initializing, needsConsent, signUp, giveConsent }}>
+    <AuthContext.Provider value={{ user, initializing, needsConsent, giveConsent }}>
       {children}
     </AuthContext.Provider>
   );

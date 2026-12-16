@@ -11,13 +11,13 @@ import { useAuth } from '@/context/AuthContext';
 import { useChildren } from '@/context/ChildrenContext';
 import { disableAgent } from '@/lib/agent';
 import { errorMessage } from '@/lib/api';
-import { hasPassword, logOut } from '@/lib/auth';
+import { logOut } from '@/lib/auth';
 import { MAX_CHILDREN } from '@/lib/children';
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { children, selectedChild, selectChild, agentEnabled, loading } = useChildren();
+  const { children, selectedChild, selectChild, agentEnabled, parentName, parentEmail, loading } = useChildren();
   const [gateOpen, setGateOpen] = useState(false);
 
   // Switching on explains what is shared first. Both directions need a grown-up.
@@ -51,7 +51,7 @@ export default function ProfileScreen() {
           </View>
           <View style={styles.rowText}>
             <Text style={styles.caption}>Name</Text>
-            <Text style={styles.value}>{user?.displayName ?? 'Parent'}</Text>
+            <Text style={styles.value}>{parentName || user?.displayName || 'Parent'}</Text>
           </View>
         </View>
 
@@ -61,35 +61,33 @@ export default function ProfileScreen() {
           </View>
           <View style={styles.rowText}>
             <Text style={styles.caption}>Email</Text>
-            <Text style={styles.value}>{user?.email}</Text>
+            <Text style={styles.value}>{parentEmail || user?.email}</Text>
           </View>
         </View>
 
-        {user && hasPassword(user) ? (
-          <Pressable
-            onPress={() => router.push('/change-password')}
-            accessibilityRole="button"
-            accessibilityLabel="Change password"
-            style={styles.row}
-          >
-            <View style={[styles.iconTile, { backgroundColor: colors.greenSoft }]}>
-              <SymbolView name={{ ios: 'lock', android: 'lock', web: 'lock' }} size={20} tintColor={colors.greenDark} />
-            </View>
-            <Text style={[styles.value, styles.rowText]}>Change password</Text>
-            <SymbolView
-              name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
-              size={18}
-              tintColor={colors.textMuted}
-            />
-          </Pressable>
-        ) : (
-          <View style={styles.row}>
-            <View style={[styles.iconTile, { backgroundColor: colors.greenSoft }]}>
-              <SymbolView name={{ ios: 'lock', android: 'lock', web: 'lock' }} size={20} tintColor={colors.greenDark} />
-            </View>
-            <Text style={[styles.value, styles.rowText]}>You sign in with Google</Text>
+        {/* Passwords live in Asgardeo. We don't open Asgardeo's account page here:
+            a browser can remember a different parent's login and show their account. */}
+        <Pressable
+          onPress={() =>
+            Alert.alert(
+              'Change password',
+              'To change your password, log out, tap “Log in or sign up”, then tap “Forgot password”.',
+            )
+          }
+          accessibilityRole="button"
+          accessibilityLabel="Change password"
+          style={styles.row}
+        >
+          <View style={[styles.iconTile, { backgroundColor: colors.greenSoft }]}>
+            <SymbolView name={{ ios: 'lock', android: 'lock', web: 'lock' }} size={20} tintColor={colors.greenDark} />
           </View>
-        )}
+          <Text style={[styles.value, styles.rowText]}>Change password</Text>
+          <SymbolView
+            name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
+            size={18}
+            tintColor={colors.textMuted}
+          />
+        </Pressable>
       </View>
 
       <Text style={styles.sectionTitle}>Children</Text>

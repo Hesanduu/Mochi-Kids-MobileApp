@@ -8,7 +8,7 @@ type ConsentCheckboxProps = {
   onChange: (checked: boolean) => void;
 };
 
-// The green parent/guardian consent box on the sign-up screen.
+// The green parent/guardian consent box on the consent screen.
 // The whole box is tappable, not just the little square.
 export function ConsentCheckbox({ checked, onChange }: ConsentCheckboxProps) {
   return (

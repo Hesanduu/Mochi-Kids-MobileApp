@@ -39,20 +39,28 @@ export class FriendlyError extends Error {}
 
 type RequestOptions = Omit<RequestInit, 'headers'> & { headers?: Record<string, string> };
 
-async function request<T>(path: string, init: RequestOptions, timeoutMs: number): Promise<T> {
+// `withLogin: false` is only for logging in itself, before there is a login to send.
+async function request<T>(
+  path: string,
+  init: RequestOptions,
+  timeoutMs: number,
+  { withLogin = true }: { withLogin?: boolean } = {},
+): Promise<T> {
   if (!API_URL) {
     throw new FriendlyError('Mochi is not connected yet. Add EXPO_PUBLIC_API_URL to .env.');
   }
 
-  // Every request proves which parent is logged in. getIdToken renews the
+  // Every other request proves which parent is logged in. getIdToken renews the
   // token by itself when it is about to expire.
-  const user = auth.currentUser;
-  if (!user) throw new FriendlyError('Please log in again to use this.');
-  let token: string;
-  try {
-    token = await user.getIdToken();
-  } catch {
-    throw new FriendlyError("Mochi can't connect right now. Please try again in a moment.");
+  const loginHeader: Record<string, string> = {};
+  if (withLogin) {
+    const user = auth.currentUser;
+    if (!user) throw new FriendlyError('Please log in again to use this.');
+    try {
+      loginHeader.Authorization = `Bearer ${await user.getIdToken()}`;
+    } catch {
+      throw new FriendlyError("Mochi can't connect right now. Please try again in a moment.");
+    }
   }
 
   // Give up if the server takes too long.
@@ -63,7 +71,7 @@ async function request<T>(path: string, init: RequestOptions, timeoutMs: number)
   try {
     response = await fetch(`${API_URL}${path}`, {
       ...init,
-      headers: { ...init.headers, Authorization: `Bearer ${token}` },
+      headers: { ...init.headers, ...loginHeader },
       signal: controller.signal,
     });
   } catch {
@@ -139,6 +147,20 @@ export function runAgent(childId: string) {
       body: JSON.stringify({ childId }),
     },
     30_000,
+  );
+}
+
+// Swaps Asgardeo's ID token for a one-time Firebase login token.
+export function exchangeAsgardeoLogin(idToken: string) {
+  return request<{ firebaseToken: string }>(
+    '/auth/asgardeo',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+    },
+    20_000,
+    { withLogin: false },
   );
 }
 

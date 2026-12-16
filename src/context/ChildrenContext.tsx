@@ -14,6 +14,9 @@ type ChildrenContextValue = {
   voiceConsent: boolean;
   // True once a parent has switched on Mochi's weekly plans.
   agentEnabled: boolean;
+  // The parent's own details, saved when they log in.
+  parentName: string;
+  parentEmail: string;
   // True until the first answer from Firestore arrives.
   loading: boolean;
 };
@@ -23,7 +26,14 @@ const ChildrenContext = createContext<ChildrenContextValue | null>(null);
 // Each result remembers which parent it belongs to, so one parent's children
 // can never show for a moment after a different parent logs in.
 type ChildrenResult = { uid: string; list: Child[] };
-type SelectionResult = { uid: string; childId: string | null; voiceConsent: boolean; agentEnabled: boolean };
+type SelectionResult = {
+  uid: string;
+  childId: string | null;
+  voiceConsent: boolean;
+  agentEnabled: boolean;
+  parentName: string;
+  parentEmail: string;
+};
 
 export function ChildrenProvider({ children: content }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -55,8 +65,18 @@ export function ChildrenProvider({ children: content }: { children: ReactNode })
           childId: snapshot.data()?.selectedChildId ?? null,
           voiceConsent: Boolean(snapshot.data()?.voiceConsentAt),
           agentEnabled: snapshot.data()?.agentEnabled === true,
+          parentName: snapshot.data()?.name ?? '',
+          parentEmail: snapshot.data()?.email ?? '',
         }),
-      () => setSelectionResult({ uid, childId: null, voiceConsent: false, agentEnabled: false }),
+      () =>
+        setSelectionResult({
+          uid,
+          childId: null,
+          voiceConsent: false,
+          agentEnabled: false,
+          parentName: '',
+          parentEmail: '',
+        }),
     );
   }, [uid]);
 
@@ -65,6 +85,8 @@ export function ChildrenProvider({ children: content }: { children: ReactNode })
   const selectedId = isCurrent ? selectionResult.childId : null;
   const voiceConsent = isCurrent ? selectionResult.voiceConsent : false;
   const agentEnabled = isCurrent ? selectionResult.agentEnabled : false;
+  const parentName = isCurrent ? selectionResult.parentName : '';
+  const parentEmail = isCurrent ? selectionResult.parentEmail : '';
 
   // The saved choice if that child exists, otherwise the first child.
   const selectedChild = list.find((child) => child.id === selectedId) ?? list[0] ?? null;
@@ -80,7 +102,7 @@ export function ChildrenProvider({ children: content }: { children: ReactNode })
   const loading = uid !== undefined && !isCurrent;
 
   return (
-    <ChildrenContext.Provider value={{ children: list, selectedChild, selectChild, voiceConsent, agentEnabled, loading }}>
+    <ChildrenContext.Provider value={{ children: list, selectedChild, selectChild, voiceConsent, agentEnabled, parentName, parentEmail, loading }}>
       {content}
     </ChildrenContext.Provider>
   );

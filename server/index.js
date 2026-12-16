@@ -5,6 +5,7 @@ import express from 'express';
 
 import { checkSpeech, drawPicture } from './ai.js';
 import { startAgentRun } from './agent/learningPath.js';
+import { firebaseLoginFor, verifyAsgardeoIdToken } from './asgardeo.js';
 import { startWeeklyTimer } from './agent/scheduler.js';
 import { makeLesson } from './lessonMaker.js';
 import { notifyParent } from './notify.js';
@@ -38,6 +39,33 @@ app.post(
     }
   },
 );
+
+// ---------- Log in with Asgardeo ----------
+// The parent isn't logged in to Firebase yet, so this route has no login check.
+// Instead it checks Asgardeo's signed ID token. It comes before the small size
+// limit below, because an ID token is a few kilobytes.
+app.post('/auth/asgardeo', rateLimit({ max: 30 }), express.json({ limit: '16kb' }), async (req, res) => {
+  const idToken = req.body?.idToken;
+  if (typeof idToken !== 'string' || idToken.length === 0 || idToken.length > 12_000) {
+    return res.status(400).json({ error: 'Something went wrong. Please try again.' });
+  }
+
+  let claims;
+  try {
+    claims = await verifyAsgardeoIdToken(idToken);
+  } catch (err) {
+    // Never log the token itself.
+    console.warn('Asgardeo login refused:', err.code ?? err.message);
+    return res.status(401).json({ error: 'We couldn\u2019t check that login. Please try again.' });
+  }
+
+  try {
+    res.json(await firebaseLoginFor(claims));
+  } catch (err) {
+    console.error('Asgardeo login failed:', err.code ?? err.message);
+    res.status(502).json({ error: "Mochi couldn't log you in right now. Please try again." });
+  }
+});
 
 app.use(express.json({ limit: '2kb' })); // other requests are just a short text
 
